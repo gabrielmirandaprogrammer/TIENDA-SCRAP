@@ -17,13 +17,19 @@ function cargarSdk() {
   return window.__mpSdkPromise;
 }
 
-export default function PagoBrick({ items, total, onResultado }) {
+export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [validando, setValidando] = useState(false);
   const [error, setError] = useState("");
   const controllerRef = useRef(null);
   const itemsRef = useRef(items);
+  const envioRef = useRef(datosEnvio);
+
+  // Datos del destinatario; se envían aparte de la información bancaria.
+  useEffect(() => {
+    envioRef.current = datosEnvio;
+  }, [datosEnvio]);
 
   // Mantiene las cantidades actuales sin recrear el brick en cada render
   useEffect(() => {
@@ -54,7 +60,7 @@ export default function PagoBrick({ items, total, onResultado }) {
           {
             initialization: {
               amount: Number(total),
-              payer: { email: "" },
+              payer: { email: envioRef.current?.correo?.trim() || "" },
             },
             customization: {
               visual: {
@@ -86,15 +92,35 @@ export default function PagoBrick({ items, total, onResultado }) {
                 setEnviando(true);
 
                 try {
+                  const envio = Object.fromEntries(
+                    ["nombre", "correo", "telefono", "departamento", "ciudad",
+                      "direccion", "complemento", "indicaciones"].map((campo) => [
+                      campo, String(envioRef.current?.[campo] ?? "").trim(),
+                    ])
+                  );
+                  const obligatorios = ["nombre", "correo", "telefono",
+                    "departamento", "ciudad", "direccion"];
+
+                  if (obligatorios.some((campo) => !envio[campo])) {
+                    throw new Error("Completa los datos de envío antes de pagar.");
+                  }
+                  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(envio.correo)) {
+                    throw new Error("Revisa el correo de contacto en los datos de envío.");
+                  }
+                  if (!/^[+0-9 ()-]{7,25}$/.test(envio.telefono)) {
+                    throw new Error("Revisa el teléfono en los datos de envío.");
+                  }
+
                   const res = await fetch("/api/mercadopago/procesar-pago", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({
-                      items: itemsRef.current.map((i) => ({
-                        id: i.id,
-                        cantidad: i.cantidad,
-                      })),
-                      formData,
+                    items: itemsRef.current.map((i) => ({
+                    id: i.id,
+                    cantidad: i.cantidad,
+                    })),
+                    formData,
+                    datosEnvio: envio,
                     }),
                   });
 
@@ -109,16 +135,16 @@ export default function PagoBrick({ items, total, onResultado }) {
                   // que el banco apruebe o rechace.
                   if (data.tres_ds_url) {
                     const popup = window.open(
-                      data.tres_ds_url,
-                      "validacion_3ds",
-                      "width=450,height=650"
+                    data.tres_ds_url,
+                    "validacion_3ds",
+                    "width=450,height=650"
                     );
 
                     if (!popup) {
-                      // El navegador bloqueó la ventana emergente: no queda
-                      // alternativa y hay que salir del sitio.
-                      window.location.href = data.tres_ds_url;
-                      return;
+                    // El navegador bloqueó la ventana emergente: no queda
+                    // alternativa y hay que salir del sitio.
+                    window.location.href = data.tres_ds_url;
+                    return;
                     }
 
                     setValidando(true);
@@ -127,35 +153,35 @@ export default function PagoBrick({ items, total, onResultado }) {
                     const inicio = Date.now();
 
                     const temporizador = setInterval(async () => {
-                      try {
-                        const resEstado = await fetch(
-                          `/api/mercadopago/estado-pago?pago_id=${pagoId}`
-                        );
-                        const estado = await resEstado.json();
+                    try {
+                    const resEstado = await fetch(
+                    `/api/mercadopago/estado-pago?pago_id=${pagoId}`
+                    );
+                    const estado = await resEstado.json();
 
-                        if (estado.estado && estado.estado !== "pendiente") {
-                          clearInterval(temporizador);
-                          popup.close();
-                          setValidando(false);
-                          onResultado({
-                            estado: estado.estado,
-                            pedido_id: estado.pedido_id,
-                            mensaje: estado.detalle,
-                          });
-                          return;
-                        }
+                    if (estado.estado && estado.estado !== "pendiente") {
+                    clearInterval(temporizador);
+                    popup.close();
+                    setValidando(false);
+                    onResultado({
+                    estado: estado.estado,
+                    pedido_id: estado.pedido_id,
+                    mensaje: estado.detalle,
+                    });
+                    return;
+                    }
 
-                        if (popup.closed || Date.now() - inicio > 180000) {
-                          clearInterval(temporizador);
-                          setValidando(false);
-                          onResultado({
-                            estado: "pendiente",
-                            pedido_id: estado.pedido_id,
-                          });
-                        }
-                      } catch {
-                        /* error puntual de red: reintenta en el siguiente tic */
-                      }
+                    if (popup.closed || Date.now() - inicio > 180000) {
+                    clearInterval(temporizador);
+                    setValidando(false);
+                    onResultado({
+                    estado: "pendiente",
+                    pedido_id: estado.pedido_id,
+                    });
+                    }
+                    } catch {
+                    /* error puntual de red: reintenta en el siguiente tic */
+                    }
                     }, 4000);
 
                     return;

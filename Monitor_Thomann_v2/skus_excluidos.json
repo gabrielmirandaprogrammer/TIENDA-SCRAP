@@ -1177,5 +1177,68 @@
     "nombre": "AJ70M1E-WR B-Stock",
     "url": "https://www.thomann.es/ibanez_aj70m1e_wr_b_stock.htm?type=advancedSearch",
     "fecha": "2026-10-26T09:47:50.901193"
+  },
+  "467495": {
+    "razon": "tipo",
+    "familia": "accesorio",
+    "categoria": "Accesorios",
+    "categoria_etiqueta": "Estuche para guitarra de cuerpo hueco",
+    "nombre": "MS100C B-Stock",
+    "url": "https://www.thomann.es/ibanez_ms100c_b_stock.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:43:10.639181"
+  },
+  "464441": {
+    "razon": "tipo",
+    "familia": "bajo",
+    "categoria": "Bajos Eléctricos",
+    "categoria_etiqueta": "Bajo eléctrico",
+    "nombre": "TMB30-MGR Talman Short B-Stock",
+    "url": "https://www.thomann.es/ibanez_tmb30_mgr_talman_short_b_stock.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:43:13.127266"
+  },
+  "354432": {
+    "razon": "tipo",
+    "familia": "bajo",
+    "categoria": "Bajos Eléctricos",
+    "categoria_etiqueta": "Bajo",
+    "nombre": "GSR200B-WNF B-Stock",
+    "url": "https://www.thomann.es/ibanez_gsr200b_wnf_b_stock.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:43:23.663716"
+  },
+  "617640": {
+    "razon": "tipo",
+    "familia": "guitarra",
+    "categoria": "Guitarras Acústicas",
+    "categoria_etiqueta": "Guitarra Acústica con Cuerdas de Acero y Pastilla",
+    "nombre": "TCY621-BOT B-Stock",
+    "url": "https://www.thomann.es/ibanez_tcy621_bot_b_stock.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:46:08.206803"
+  },
+  "627353": {
+    "razon": "tipo",
+    "familia": "guitarra",
+    "categoria": "Guitarras Acústicas",
+    "categoria_etiqueta": "Guitarra Clásica con Pastilla",
+    "nombre": "FRH20SMN-TCL B-Stock",
+    "url": "https://www.thomann.es/ibanez_frh20smn_tcl_b_stock.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:46:10.359237"
+  },
+  "299064": {
+    "razon": "tipo",
+    "familia": "accesorio",
+    "categoria": "Sin Categoría",
+    "categoria_etiqueta": "Amplificador de bajo",
+    "nombre": "BC 80 B-Stock",
+    "url": "https://www.thomann.es/warwick_bc_80_b_stock_2.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:50:10.292667"
+  },
+  "306113": {
+    "razon": "tipo",
+    "familia": "accesorio",
+    "categoria": "Sin Categoría",
+    "categoria_etiqueta": "Amplificador de bajo",
+    "nombre": "BC 150 B-Stock",
+    "url": "https://www.thomann.es/warwick_bc_150_b_stock_2.htm?type=advancedSearch",
+    "fecha": "2026-11-06T14:50:12.360113"
   }
 }

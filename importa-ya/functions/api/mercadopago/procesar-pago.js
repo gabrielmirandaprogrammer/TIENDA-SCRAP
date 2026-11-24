@@ -13,6 +13,32 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: "cuerpo invalido" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return Response.json({ error: "cuerpo invalido" }, { status: 400 });
+  }
+
+  // Claves del contrato datosEnvio enviado por Carrito y PagoBrick.
+  const limitesEnvio = { nombre: 120, correo: 254, telefono: 25,
+    departamento: 100, ciudad: 100, direccion: 200,
+    complemento: 200, indicaciones: 500 };
+  const envio = {};
+  for (const [campo, limite] of Object.entries(limitesEnvio)) {
+    const valor = body.datosEnvio?.[campo] ?? "";
+    if (typeof valor !== "string" || valor.trim().length > limite) {
+      return Response.json({ error: `Dato de envío inválido: ${campo}` }, { status: 400 });
+    }
+    envio[campo] = valor.trim();
+  }
+  const requeridos = ["nombre", "correo", "telefono", "departamento", "ciudad", "direccion"];
+  if (requeridos.some((campo) => !envio[campo]) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(envio.correo) ||
+      !/^[+0-9 ()-]{7,25}$/.test(envio.telefono) ||
+      (envio.telefono.match(/\d/g) || []).length < 7) {
+    return Response.json({ error: "Completa y revisa los datos de contacto y envío." }, { status: 400 });
+  }
+  const direccionEntrega = [envio.direccion, envio.complemento,
+    envio.ciudad, envio.departamento].filter(Boolean).join(", ");
+
   const items = Array.isArray(body.items) ? body.items : [];
   const formData = body.formData || {};
 
@@ -62,7 +88,11 @@ export async function onRequestPost({ request, env }) {
   const resPedido = await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos`, {
     method: "POST",
     headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=representation" },
-    body: JSON.stringify([{ total, estado: "pendiente", metodo_pago: "mercadopago" }]),
+    body: JSON.stringify([{
+      total, estado: "pendiente", metodo_pago: "mercadopago",
+      direccion_entrega: direccionEntrega,
+      datos: { envio },
+    }]),
   });
 
   if (!resPedido.ok) {
@@ -140,7 +170,8 @@ export async function onRequestPost({ request, env }) {
   await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${pedido.id}`, {
     method: "PATCH",
     headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ pago_id: String(pago.id), datos: pago }),
+    // Conserva el envío y los campos originales de la respuesta de MercadoPago.
+    body: JSON.stringify({ pago_id: String(pago.id), datos: { ...pago, envio } }),
   });
 
   const estados = {

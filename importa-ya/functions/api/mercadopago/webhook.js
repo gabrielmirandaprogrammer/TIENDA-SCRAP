@@ -49,22 +49,40 @@ export async function onRequestPost({ request, env }) {
   };
   const filtro = `id=eq.${encodeURIComponent(pago.external_reference)}`;
 
-  // Critico: estado del pedido (columnas garantizadas del esquema)
-  await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?${filtro}`, {
+  // Lee el envío guardado antes de actualizar la auditoría del pago.
+  const resPedido = await fetch(
+    `${env.SUPABASE_URL}/rest/v1/pedidos?${filtro}&select=id,datos`,
+    { headers }
+  );
+  if (!resPedido.ok) {
+    return new Response("error consultando pedido", { status: 500 });
+  }
+  const pedidos = await resPedido.json();
+  if (!Array.isArray(pedidos) || !pedidos.length) {
+    return new Response("pedido no encontrado", { status: 500 });
+  }
+  const anteriores = pedidos[0].datos;
+  const datosAnteriores = anteriores && typeof anteriores === "object" &&
+    !Array.isArray(anteriores) ? anteriores : {};
+  const datos = { ...datosAnteriores, ...pago };
+  // El envío pertenece al pedido, no a la respuesta bancaria.
+  if (Object.prototype.hasOwnProperty.call(datosAnteriores, "envio")) {
+    datos.envio = datosAnteriores.envio;
+  }
+
+  const resActualizacion = await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?${filtro}`, {
     method: "PATCH",
     headers,
     body: JSON.stringify({
       estado: estados[pago.status] || pago.status,
       metodo_pago: `mercadopago/${pago.payment_method_id || "desconocido"}`,
+      pago_id: String(pago.id),
+      datos,
     }),
   });
-
-  // Auditoria no critica (ignora errores si las columnas no existen todavia)
-  await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?${filtro}`, {
-    method: "PATCH",
-    headers,
-    body: JSON.stringify({ pago_id: String(pago.id), datos: pago }),
-  });
+  if (!resActualizacion.ok) {
+    return new Response("error actualizando pedido", { status: 500 });
+  }
 
   return new Response("ok", { status: 200 });
 }
