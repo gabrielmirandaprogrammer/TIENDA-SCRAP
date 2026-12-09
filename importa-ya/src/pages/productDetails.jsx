@@ -5,6 +5,7 @@ import { supabase } from "../services/supabase";
 import { agregarProducto } from "../services/carrito";
 import "./css/ProductDetails.css";
 import Footer from "../components/Footer";
+import Comentarios from "../components/Comentarios";
 
 // El precio guardado en la base siempre está en COP (calculado por
 // calcular_precio_cop con la tasa y el margen), así que se formatea
@@ -433,6 +434,9 @@ function ProductDetails() {
                     "Este producto todavía no tiene una descripción."}
                 </p>
               </section>
+
+              {/* DEBAJO: COMENTARIOS */}
+              <Comentarios productoId={producto.id} />
             </article>
           ) : null}
         </div>

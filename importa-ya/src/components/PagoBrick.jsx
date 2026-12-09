@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { supabase } from "../services/supabase";
 
 const MP_SDK = "https://sdk.mercadopago.com/js/v2";
 
@@ -132,6 +133,7 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
                     formData,
                     datosEnvio: envio,
                     idempotencyKey: idempotenciaRef.current,
+                    accessToken: (await supabase.auth.getSession()).data.session?.access_token ?? null,
                     }),
                   });
 

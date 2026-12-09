@@ -17,6 +17,26 @@ function recortePago(pago) {
   };
 }
 
+// Resuelve el usuario dueño del pedido a partir del token de sesión que
+// envía el navegador. Si no hay sesión, el pedido queda como invitado.
+async function usuarioDelToken(env, accessToken) {
+  if (typeof accessToken !== "string" || accessToken.length < 20) return null;
+
+  try {
+    const res = await fetch(`${env.SUPABASE_URL}/auth/v1/user`, {
+      headers: {
+        apikey: env.SUPABASE_SERVICE_ROLE_KEY,
+        Authorization: `Bearer ${accessToken}`,
+      },
+    });
+    if (!res.ok) return null;
+    const datos = await res.json();
+    return typeof datos?.id === "string" ? datos.id : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return Response.json({ error: "variables de servidor no configuradas" }, { status: 500 });
@@ -107,6 +127,7 @@ export async function onRequestPost({ request, env }) {
 
   const total = lineas.reduce((s, l) => s + l.subtotal, 0);
   const origen = new URL(request.url).origin;
+  const usuarioId = await usuarioDelToken(env, body.accessToken);
 
   // 1. Pedido pendiente
   const resPedido = await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos`, {
@@ -115,6 +136,7 @@ export async function onRequestPost({ request, env }) {
     body: JSON.stringify([{
       total, estado: "pendiente", metodo_pago: "mercadopago",
       direccion_entrega: direccionEntrega,
+      usuario_id: usuarioId,
       datos: { envio },
     }]),
   });

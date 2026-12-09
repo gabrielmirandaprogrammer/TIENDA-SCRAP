@@ -1,0 +1,152 @@
+.compras-page {
+  background: #ededed;
+  min-height: 60vh;
+  padding: 24px 16px 48px;
+}
+
+.compras-shell {
+  max-width: 900px;
+  margin: 0 auto;
+}
+
+.compras-shell h1 {
+  font-size: 26px;
+  font-weight: 600;
+  margin: 0 0 20px;
+  color: #333;
+}
+
+.compras-shell h2 {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 28px 0 12px;
+  color: #333;
+}
+
+.compras-mensaje {
+  background: #fff;
+  border-radius: 6px;
+  padding: 40px 24px;
+  text-align: center;
+  color: #555;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.compras-mensaje h1 {
+  font-size: 22px;
+  margin-bottom: 8px;
+}
+
+.compras-boton {
+  display: inline-block;
+  margin-top: 16px;
+  padding: 12px 28px;
+  background: #3483fa;
+  color: #fff;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.compras-boton:hover {
+  background: #2968c8;
+}
+
+.compras-pedido {
+  background: #fff;
+  border-radius: 6px;
+  padding: 16px 20px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.compras-pedido-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #eee;
+}
+
+.compras-pedido-fecha {
+  display: block;
+  font-size: 13px;
+  color: #777;
+  margin-top: 2px;
+}
+
+.compras-estado {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 13px;
+  font-weight: 600;
+  background: #eee;
+  color: #555;
+  white-space: nowrap;
+}
+
+.compras-estado-pagado,
+.compras-estado-entregado {
+  background: #e6f4e6;
+  color: #1e7d1e;
+}
+
+.compras-estado-pendiente,
+.compras-estado-enviado {
+  background: #fff3cd;
+  color: #8a6d00;
+}
+
+.compras-estado-rechazado,
+.compras-estado-cancelado,
+.compras-estado-error {
+  background: #fdecea;
+  color: #b3261e;
+}
+
+.compras-pedido-items {
+  list-style: none;
+  margin: 0;
+  padding: 12px 0;
+}
+
+.compras-pedido-items li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+
+.compras-pedido-items img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border: 1px solid #eee;
+  border-radius: 4px;
+}
+
+.compras-item-nombre {
+  flex: 1;
+  color: #333;
+}
+
+.compras-item-precio {
+  color: #555;
+  white-space: nowrap;
+}
+
+.compras-pedido-pie {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 12px;
+  border-top: 1px solid #eee;
+}
+
+.compras-pedido-direccion {
+  font-size: 13px;
+  color: #777;
+}

@@ -7,6 +7,8 @@ import Register from "./pages/Register";
 import Terminos from "./pages/Terminos";
 import Carrito from "./pages/Carrito";
 import RespuestaPago from "./pages/RespuestaPago";
+import Compras from "./pages/Compras";
+import AdminPedidos from "./pages/AdminPedidos";
 
 function App() {
   return (
@@ -23,6 +25,8 @@ function App() {
         <Route path="/terminos" element={<Terminos />} />
         <Route path="/carrito" element={<Carrito />} />
         <Route path="/pago/respuesta" element={<RespuestaPago />} />
+        <Route path="/compras" element={<Compras />} />
+        <Route path="/admin/pedidos" element={<AdminPedidos />} />
       </Routes>
     </BrowserRouter>
   );

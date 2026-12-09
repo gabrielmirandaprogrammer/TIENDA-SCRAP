@@ -1,0 +1,131 @@
+.comentarios {
+  margin-top: 32px;
+  background: #fff;
+  border-radius: 6px;
+  padding: 24px;
+}
+
+.comentarios h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 16px;
+  color: #333;
+}
+
+.comentarios-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+
+.comentarios-label {
+  font-weight: 600;
+  color: #333;
+  font-size: 14px;
+}
+
+.comentarios-form textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font: inherit;
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.comentarios-form textarea:focus {
+  outline: 2px solid #3483fa;
+  outline-offset: -1px;
+  border-color: #3483fa;
+}
+
+.comentarios-form button {
+  align-self: flex-end;
+  padding: 10px 24px;
+  background: #3483fa;
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.comentarios-form button:hover:not(:disabled) {
+  background: #2968c8;
+}
+
+.comentarios-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.comentarios-invitacion {
+  color: #555;
+  margin: 0 0 16px;
+}
+
+.comentarios-invitacion a {
+  color: #3483fa;
+}
+
+.comentarios-error {
+  color: #b3261e;
+  margin: 8px 0;
+}
+
+.comentarios-vacio {
+  color: #777;
+}
+
+.comentarios-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.comentarios-item {
+  padding: 14px 0;
+  border-top: 1px solid #eee;
+}
+
+.comentarios-item-cabecera {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.comentarios-item-cabecera strong {
+  color: #333;
+}
+
+.comentarios-item-cabecera span {
+  font-size: 13px;
+  color: #999;
+  white-space: nowrap;
+}
+
+.comentarios-item p {
+  margin: 0;
+  color: #444;
+  white-space: pre-wrap;
+}
+
+.comentarios-borrar {
+  margin-top: 8px;
+  padding: 0;
+  background: none;
+  border: none;
+  color: #b3261e;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.comentarios-borrar:hover {
+  text-decoration: underline;
+}

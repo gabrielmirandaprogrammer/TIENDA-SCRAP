@@ -1,28 +1,12 @@
-import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Buscador from "../components/js/busqueda";
 import logo from "../assets/IconLogo.png";
 import { supabase } from "../services/supabase";
+import { useSesion } from "../services/sesion";
 import "./css/navbar.css";
 
 function Navbar({ productos }) {
-  const [usuario, setUsuario] = useState(null);
-
-  useEffect(() => {
-    // Sesión inicial
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setUsuario(session?.user ?? null);
-    });
-
-    // Escucha cambios en tiempo real (login / logout)
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        setUsuario(session?.user ?? null);
-      }
-    );
-
-    return () => subscription.unsubscribe();
-  }, []);
+  const { usuario, rol } = useSesion();
 
   const handleCerrarSesion = async () => {
     await supabase.auth.signOut();
@@ -63,6 +47,7 @@ function Navbar({ productos }) {
                 Hola, {usuario.user_metadata?.nombre?.split(" ")[0] || "Usuario"}
               </span>
               <a href="/compras">Mis compras</a>
+              {rol === "admin" && <a href="/admin/pedidos">Pedidos</a>}
               <button
                 className="ml-navbar-cerrar"
                 onClick={handleCerrarSesion}
