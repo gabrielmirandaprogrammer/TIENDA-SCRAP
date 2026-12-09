@@ -125,10 +125,9 @@ function ProductDetails() {
     []
   );
 
-  // Mantiene el índice de la galería dentro del rango válido.
-  useEffect(() => {
-    setIndice((actual) => Math.min(actual, Math.max(0, imagenes.length - 1)));
-  }, [imagenes.length]);
+  // El índice puede quedar por encima del rango cuando la galería se
+  // encoge (imágenes que no cargan): se limita al renderizar.
+  const indiceValido = Math.min(indice, Math.max(0, imagenes.length - 1));
 
   // disponible_origen lo mantiene el scraper y la reconciliación:
   // false solo cuando Thomann muestra el producto agotado. El stock
@@ -234,9 +233,9 @@ function ProductDetails() {
                     >
                       <img
                         className="detalle-imagen"
-                        src={imagenes[indice]}
-                        alt={`${producto.nombre} — imagen ${indice + 1} de ${imagenes.length}`}
-                        onError={() => quitarImagen(indice)}
+                        src={imagenes[indiceValido]}
+                        alt={`${producto.nombre} — imagen ${indiceValido + 1} de ${imagenes.length}`}
+                        onError={() => quitarImagen(indiceValido)}
                       />
                     </button>
 
@@ -250,10 +249,10 @@ function ProductDetails() {
                             key={url}
                             type="button"
                             className={`detalle-miniatura ${
-                              posicion === indice ? "activa" : ""
+                              posicion === indiceValido ? "activa" : ""
                             }`}
                             aria-label={`Ver imagen ${posicion + 1}`}
-                            aria-current={posicion === indice}
+                            aria-current={posicion === indiceValido}
                             onClick={() => setIndice(posicion)}
                           >
                             <img

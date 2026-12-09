@@ -10,7 +10,12 @@ function cargarSdk() {
     const script = document.createElement("script");
     script.src = MP_SDK;
     script.onload = () => resolve();
-    script.onerror = () => reject(new Error("No se pudo cargar el SDK de MercadoPago"));
+    script.onerror = () => {
+      // Permite reintentar la carga: sin este reseteo la promesa
+      // rechazada quedaría guardada para toda la sesión.
+      window.__mpSdkPromise = null;
+      reject(new Error("No se pudo cargar el SDK de MercadoPago"));
+    };
     document.head.appendChild(script);
   });
 
@@ -26,6 +31,13 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
   const itemsRef = useRef(items);
   const envioRef = useRef(datosEnvio);
 
+  // Llave de idempotencia del pago. Sobrevive a un reintento tras un
+  // fallo de red (no sabemos si el cobro se procesó) para que
+  // MercadoPago devuelva el pago original en vez de cobrar dos veces.
+  // Se renueva en cuanto el servidor responde, porque ese intento ya
+  // terminó y el siguiente es un pago nuevo.
+  const idempotenciaRef = useRef(crypto.randomUUID());
+
   // Datos del destinatario; se envían aparte de la información bancaria.
   useEffect(() => {
     envioRef.current = datosEnvio;
@@ -40,14 +52,12 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
     let activo = true;
     const publicKey = import.meta.env.VITE_MP_PUBLIC_KEY;
 
-    if (!publicKey) {
-      setError("Falta configurar VITE_MP_PUBLIC_KEY");
-      setCargando(false);
-      return;
-    }
-
     (async () => {
       try {
+        if (!publicKey) {
+          throw new Error("Falta configurar VITE_MP_PUBLIC_KEY");
+        }
+
         await cargarSdk();
         if (!activo) return;
 
@@ -121,10 +131,15 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
                     })),
                     formData,
                     datosEnvio: envio,
+                    idempotencyKey: idempotenciaRef.current,
                     }),
                   });
 
                   const data = await res.json();
+
+                  // El servidor ya respondió: este intento terminó y el
+                  // siguiente envío es un pago distinto.
+                  idempotenciaRef.current = crypto.randomUUID();
 
                   if (!res.ok) {
                     throw new Error(data.error || "No se pudo procesar el pago");
@@ -167,6 +182,7 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
                     estado: estado.estado,
                     pedido_id: estado.pedido_id,
                     mensaje: estado.detalle,
+                    pago_id: pagoId,
                     });
                     return;
                     }
@@ -177,6 +193,7 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
                     onResultado({
                     estado: "pendiente",
                     pedido_id: estado.pedido_id,
+                    pago_id: pagoId,
                     });
                     }
                     } catch {
@@ -243,5 +260,3 @@ export default function PagoBrick({ items, total, datosEnvio, onResultado }) {
     </div>
   );
 }
-
-export { cargarSdk };

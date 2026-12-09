@@ -1,6 +1,22 @@
 // Procesa un pago con tarjeta usando el token que entrega el Payment Brick.
 // Requiere MP_ACCESS_TOKEN, SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (solo servidor).
 
+// Solo se guarda lo necesario para auditoría; la respuesta completa de
+// MercadoPago incluye datos personales del pagador que no hacen falta.
+function recortePago(pago) {
+  return {
+    id: pago.id ?? null,
+    status: pago.status ?? null,
+    status_detail: pago.status_detail ?? null,
+    payment_method_id: pago.payment_method_id ?? null,
+    payment_type_id: pago.payment_type_id ?? null,
+    transaction_amount: pago.transaction_amount ?? null,
+    installments: pago.installments ?? null,
+    date_created: pago.date_created ?? null,
+    date_approved: pago.date_approved ?? null,
+  };
+}
+
 export async function onRequestPost({ request, env }) {
   if (!env.MP_ACCESS_TOKEN || !env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) {
     return Response.json({ error: "variables de servidor no configuradas" }, { status: 500 });
@@ -41,6 +57,14 @@ export async function onRequestPost({ request, env }) {
 
   const items = Array.isArray(body.items) ? body.items : [];
   const formData = body.formData || {};
+
+  // La llave de idempotencia la genera el cliente al entrar al paso de
+  // pago y la conserva si un fallo de red le obliga a reintentar:
+  // MercadoPago devuelve el pago original en vez de cobrar dos veces.
+  const idempotencia = typeof body.idempotencyKey === "string" &&
+    /^[A-Za-z0-9_-]{1,72}$/.test(body.idempotencyKey)
+    ? body.idempotencyKey
+    : crypto.randomUUID();
 
   if (!formData.token) {
     return Response.json({ error: "falta el token de la tarjeta" }, { status: 400 });
@@ -148,7 +172,7 @@ export async function onRequestPost({ request, env }) {
     headers: {
       Authorization: `Bearer ${env.MP_ACCESS_TOKEN}`,
       "Content-Type": "application/json",
-      "X-Idempotency-Key": crypto.randomUUID(),
+      "X-Idempotency-Key": idempotencia,
     },
     body: JSON.stringify(cuerpoPago),
   });
@@ -157,6 +181,24 @@ export async function onRequestPost({ request, env }) {
 
   if (!resPago.ok) {
     console.error("MercadoPago rechazo el pago:", resPago.status, JSON.stringify(pago));
+
+    // El pedido no queda "pendiente" para siempre: se marca como error.
+    try {
+      await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${encodeURIComponent(pedido.id)}`, {
+        method: "PATCH",
+        headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=minimal" },
+        body: JSON.stringify({
+          estado: "error",
+          datos: {
+            envio,
+            error_mp: pago?.message || pago?.cause?.[0]?.description || null,
+          },
+        }),
+      });
+    } catch (error) {
+      console.error("No se pudo marcar el pedido en error:", pedido.id, error);
+    }
+
     return Response.json(
       {
         error: "no se pudo procesar el pago",
@@ -174,7 +216,6 @@ export async function onRequestPost({ request, env }) {
     authorized: "pendiente", rejected: "rechazado",
     cancelled: "cancelado", refunded: "devuelto",
   };
-  let sincronizacionPendiente = false;
   try {
     const actualizacion = await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${encodeURIComponent(pedido.id)}`, {
       method: "PATCH",
@@ -182,7 +223,7 @@ export async function onRequestPost({ request, env }) {
       body: JSON.stringify({
         estado: estadosPedido[pago.status] || pago.status,
         metodo_pago: `mercadopago/${pago.payment_method_id || "desconocido"}`,
-        pago_id: String(pago.id), datos: { ...pago, envio },
+        pago_id: String(pago.id), datos: { ...recortePago(pago), envio },
       }),
     });
     if (!actualizacion.ok) {
@@ -193,7 +234,6 @@ export async function onRequestPost({ request, env }) {
       throw new Error("No se actualizó el pedido esperado");
     }
   } catch (error) {
-    sincronizacionPendiente = true;
     console.error("Pago procesado; sincronización del pedido pendiente:", pedido.id, pago.id, error);
   }
 

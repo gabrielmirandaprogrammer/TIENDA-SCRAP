@@ -1,5 +1,54 @@
 // Webhook de MercadoPago: recibe notificaciones y actualiza el estado del pedido.
 // Siempre consulta el pago directo a la API de MercadoPago; nunca confía en el POST.
+
+// Solo se guarda lo necesario para auditoría; la respuesta completa de
+// MercadoPago incluye datos personales del pagador que no hacen falta.
+function recortePago(pago) {
+  return {
+    id: pago.id ?? null,
+    status: pago.status ?? null,
+    status_detail: pago.status_detail ?? null,
+    payment_method_id: pago.payment_method_id ?? null,
+    payment_type_id: pago.payment_type_id ?? null,
+    transaction_amount: pago.transaction_amount ?? null,
+    installments: pago.installments ?? null,
+    date_created: pago.date_created ?? null,
+    date_approved: pago.date_approved ?? null,
+  };
+}
+
+// Verifica la firma x-signature de MercadoPago (HMAC-SHA256 del
+// manifiesto id/request-id/ts con el secreto del webhook).
+async function firmaValida(request, secret, dataId) {
+  const firma = request.headers.get("x-signature");
+  const solicitud = request.headers.get("x-request-id");
+  if (!firma || !solicitud) return false;
+
+  const partes = Object.fromEntries(
+    firma.split(",").map((par) => par.split("=", 2))
+  );
+  if (!partes.ts || !partes.v1) return false;
+
+  const manifiesto = `id:${dataId};request-id:${solicitud};ts:${partes.ts};`;
+  const clave = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const bytes = await crypto.subtle.sign(
+    "HMAC",
+    clave,
+    new TextEncoder().encode(manifiesto)
+  );
+  const hex = Array.from(new Uint8Array(bytes))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+
+  return hex === partes.v1;
+}
+
 export async function onRequestPost({ request, env }) {
   const url = new URL(request.url);
   let paymentId = url.searchParams.get("data.id") || url.searchParams.get("id");
@@ -17,6 +66,21 @@ export async function onRequestPost({ request, env }) {
 
   if (!paymentId || (type && type !== "payment")) {
     return new Response("ok", { status: 200 });
+  }
+
+  // Firma obligatoria cuando el secreto está configurado.
+  if (env.MP_WEBHOOK_SECRET) {
+    try {
+      const idFirma = String(paymentId).toLowerCase();
+      if (!(await firmaValida(request, env.MP_WEBHOOK_SECRET, idFirma))) {
+        return new Response("firma invalida", { status: 401 });
+      }
+    } catch (error) {
+      console.error("No se pudo validar la firma del webhook:", error);
+      return new Response("firma invalida", { status: 401 });
+    }
+  } else {
+    console.warn("MP_WEBHOOK_SECRET no configurado: webhook sin validación de firma.");
   }
 
   const resPago = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
@@ -64,7 +128,7 @@ export async function onRequestPost({ request, env }) {
   const anteriores = pedidos[0].datos;
   const datosAnteriores = anteriores && typeof anteriores === "object" &&
     !Array.isArray(anteriores) ? anteriores : {};
-  const datos = { ...datosAnteriores, ...pago };
+  const datos = { ...datosAnteriores, ...recortePago(pago) };
   // El envío pertenece al pedido, no a la respuesta bancaria.
   if (Object.prototype.hasOwnProperty.call(datosAnteriores, "envio")) {
     datos.envio = datosAnteriores.envio;

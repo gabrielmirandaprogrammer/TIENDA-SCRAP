@@ -3,6 +3,11 @@ __pycache__/
 *.pyc
 *.pyo
 
+# Variables de entorno (nunca al repositorio)
+.env
+.env.*
+!.env.example
+
 # Estado del scraper (cambia en cada corrida)
 Monitor_Thomann_v2/estado.json
 Monitor_Thomann_v2/historial.json

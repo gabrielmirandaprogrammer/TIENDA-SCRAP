@@ -201,18 +201,22 @@ function Carrito() {
   }
 
   function manejarResultadoPago(resultado) {
+    const pago = resultado.pago_id
+      ? `&pago=${encodeURIComponent(resultado.pago_id)}`
+      : "";
+
     if (resultado.estado === "aprobado") {
       // El pago pasó: el carrito ya se convirtió en pedido.
       vaciarCarrito();
       navigate(
-        `/pago/respuesta?estado=aprobado&pedido=${resultado.pedido_id}`
+        `/pago/respuesta?estado=aprobado&pedido=${resultado.pedido_id}${pago}`
       );
       return;
     }
 
     if (resultado.estado === "pendiente") {
       navigate(
-        `/pago/respuesta?estado=pendiente&pedido=${resultado.pedido_id}`
+        `/pago/respuesta?estado=pendiente&pedido=${resultado.pedido_id}${pago}`
       );
       return;
     }
