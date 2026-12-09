@@ -13,6 +13,7 @@ import {
   vaciarCarrito,
 } from "../services/carrito";
 import PagoBrick from "../components/PagoBrick";
+import { useSesion } from "../services/sesion";
 import "./css/Carrito.css";
 
 function formatearPrecioCOP(precio) {
@@ -31,6 +32,7 @@ function formatearPrecioCOP(precio) {
 
 function Carrito() {
   const navigate = useNavigate();
+  const { usuario, cargando: cargandoSesion } = useSesion();
   const [items, setItems] = useState(leerCarrito);
   const [sincronizando, setSincronizando] = useState(false);
   const [avisoPago, setAvisoPago] = useState("");
@@ -184,6 +186,13 @@ function Carrito() {
 
     if (sincronizando || !disponibles.length || hayBloqueos) {
       setAvisoPago("Revisa los productos del carrito antes de continuar.");
+      return;
+    }
+
+    // Comprar exige cuenta: se va al login y se vuelve al carrito con
+    // los mismos artículos (el carrito vive en localStorage).
+    if (!usuario) {
+      navigate(`/Login?redirect=${encodeURIComponent("/carrito")}`);
       return;
     }
 
@@ -462,7 +471,12 @@ function Carrito() {
                       <button
                         type="submit"
                         className="carrito-boton carrito-boton-primario"
-                        disabled={sincronizando || hayBloqueos || !disponibles.length}
+                        disabled={
+                          cargandoSesion ||
+                          sincronizando ||
+                          hayBloqueos ||
+                          !disponibles.length
+                        }
                       >
                         Continuar al pago
                       </button>

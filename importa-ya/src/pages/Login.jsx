@@ -1,9 +1,17 @@
 import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { supabase } from "../services/supabase";
 import "./css/login.css";
 
 function Ingresar() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // A dónde volver tras ingresar (p. ej. /carrito). Solo rutas internas.
+  const destinoParam = searchParams.get("redirect") ?? "";
+  const destino = destinoParam.startsWith("/") && !destinoParam.startsWith("//")
+    ? destinoParam
+    : "/";
   const [form, setForm] = useState({ email: "", password: "" });
   const [verPassword, setVerPassword] = useState(false);
   const [errores, setErrores] = useState({});
@@ -58,13 +66,14 @@ function Ingresar() {
     }
 
     setMensaje({ tipo: "exito", texto: "¡Bienvenido! Redirigiendo..." });
-    setTimeout(() => (window.location.href = "/"), 1200);
+    setTimeout(() => navigate(destino), 800);
   };
 
   const handleGoogle = async () => {
+    const base = import.meta.env.BASE_URL.replace(/\/$/, "");
     await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo: window.location.origin },
+      options: { redirectTo: `${window.location.origin}${base}${destino}` },
     });
   };
 
@@ -76,7 +85,10 @@ function Ingresar() {
         <div className="ingresar-card">
           <h1>Ingresa a tu cuenta</h1>
           <p className="ingresar-subtitulo">
-            ¿No tienes cuenta? <a href="/Register">Regístrate gratis</a>
+            ¿No tienes cuenta?{" "}
+            <a href={`/Register${destino !== "/" ? `?redirect=${encodeURIComponent(destino)}` : ""}`}>
+              Regístrate gratis
+            </a>
           </p>
 
           {mensaje && (

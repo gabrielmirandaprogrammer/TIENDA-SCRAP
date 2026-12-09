@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import { supabase } from "../services/supabase";
 import "./css/Registro.css";
@@ -24,6 +25,13 @@ function nivelContrasena(password) {
 }
 
 function Registro() {
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // A dónde volver tras crear la cuenta (p. ej. /carrito).
+  const destinoParam = searchParams.get("redirect") ?? "";
+  const destino = destinoParam.startsWith("/") && !destinoParam.startsWith("//")
+    ? destinoParam
+    : "/";
   const [form, setForm] = useState({
     nombre: "",
     email: "",
@@ -111,7 +119,7 @@ function Registro() {
       });
     } else {
       setMensaje({ tipo: "exito", texto: "¡Cuenta creada! Redirigiendo..." });
-      setTimeout(() => (window.location.href = "/"), 1500);
+      setTimeout(() => navigate(destino), 1200);
     }
 
     setForm({ nombre: "", email: "", telefono: "", password: "", confirmar: "", terminos: false });
@@ -262,7 +270,10 @@ function Registro() {
             </form>
 
             <p className="registro-login">
-              ¿Ya tienes cuenta? <a href="/ingresar">Ingresa</a>
+              ¿Ya tienes cuenta?{" "}
+            <a href={`/Login${destino !== "/" ? `?redirect=${encodeURIComponent(destino)}` : ""}`}>
+              Ingresa
+            </a>
             </p>
           </section>
         </div>
