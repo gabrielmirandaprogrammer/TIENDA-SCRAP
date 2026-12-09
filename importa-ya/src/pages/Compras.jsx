@@ -28,7 +28,7 @@ const ETIQUETAS_ESTADO = {
 };
 
 function fechaPedido(pedido) {
-  const cruda = pedido.created_at || pedido.datos?.date_approved || pedido.datos?.date_created;
+  const cruda = pedido.fecha_pedido || pedido.created_at || pedido.datos?.date_approved || pedido.datos?.date_created;
   if (!cruda) return null;
   const fecha = new Date(cruda);
   if (Number.isNaN(fecha.getTime())) return null;

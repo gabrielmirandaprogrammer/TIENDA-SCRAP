@@ -22,7 +22,7 @@ export function useSesion() {
       }
 
       const { data: perfil } = await supabase
-        .from("perfiles")
+        .from("usuarios")
         .select("rol")
         .eq("id", usuario.id)
         .maybeSingle();
