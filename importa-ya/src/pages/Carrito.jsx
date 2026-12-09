@@ -35,6 +35,17 @@ function Carrito() {
   const [sincronizando, setSincronizando] = useState(false);
   const [avisoPago, setAvisoPago] = useState("");
   const [mostrarPago, setMostrarPago] = useState(false);
+  const [pasoCompra, setPasoCompra] = useState("datos");
+  // Datos locales del formulario; la integración con el pedido se hace en PagoBrick.
+  const [datosEntrega, setDatosEntrega] = useState({
+    nombre: "",
+    correo: "",
+    telefono: "",
+    departamento: "",
+    ciudad: "",
+    direccion: "",
+    complemento: "",
+  });
   const pagoRef = useRef(null);
 
   // Cualquier cambio del carrito (desde el detalle u otra pestaña)
@@ -131,7 +142,7 @@ function Carrito() {
     if (mostrarPago && pagoRef.current) {
       pagoRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
     }
-  }, [mostrarPago]);
+  }, [mostrarPago, pasoCompra]);
 
   const disponibles = items.filter(
     (item) => !item.agotado && !item.fuera_catalogo
@@ -159,6 +170,34 @@ function Carrito() {
     }
 
     setMostrarPago(true);
+    pagoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function actualizarDatosEntrega(evento) {
+    const { name, value } = evento.target;
+    setDatosEntrega((anteriores) => ({ ...anteriores, [name]: value }));
+  }
+
+  function continuarAlPago(evento) {
+    evento.preventDefault();
+    setAvisoPago("");
+
+    if (sincronizando || !disponibles.length || hayBloqueos) {
+      setAvisoPago("Revisa los productos del carrito antes de continuar.");
+      return;
+    }
+
+    const normalizados = Object.fromEntries(
+      Object.entries(datosEntrega).map(([campo, valor]) => [campo, valor.trim()])
+    );
+    setDatosEntrega(normalizados);
+
+    if (Object.entries(normalizados).some(([campo, valor]) => campo !== "complemento" && !valor)) {
+      setAvisoPago("Completa todos los datos obligatorios de contacto y entrega.");
+      return;
+    }
+
+    setPasoCompra("pago");
   }
 
   function manejarResultadoPago(resultado) {
@@ -219,120 +258,120 @@ function Carrito() {
                     <h1>Tu carrito</h1>
 
                     <div className="carrito-cabecera-datos">
-                      <span>
-                        {articulos}{" "}
-                        {articulos === 1 ? "artículo" : "artículos"}
-                      </span>
+                    <span>
+                    {articulos}{" "}
+                    {articulos === 1 ? "artículo" : "artículos"}
+                    </span>
 
-                      {sincronizando && (
-                        <span className="carrito-sincronizando">
-                          Actualizando precios...
-                        </span>
-                      )}
+                    {sincronizando && (
+                    <span className="carrito-sincronizando">
+                    Actualizando precios...
+                    </span>
+                    )}
 
-                      <button
-                        type="button"
-                        className="carrito-vaciar"
-                        onClick={() => vaciarCarrito()}
-                      >
-                        Vaciar carrito
-                      </button>
+                    <button
+                    type="button"
+                    className="carrito-vaciar"
+                    onClick={() => vaciarCarrito()}
+                    >
+                    Vaciar carrito
+                    </button>
                     </div>
                   </div>
 
                   <ul className="carrito-items">
                     {items.map((item) => {
-                      const bloqueado =
-                        item.agotado || item.fuera_catalogo;
+                    const bloqueado =
+                    item.agotado || item.fuera_catalogo;
 
-                      return (
-                        <li
-                          key={item.id}
-                          className={`carrito-item ${
-                            bloqueado ? "esta-bloqueado" : ""
-                          }`}
-                        >
-                          <div className="carrito-item-imagen">
-                            {item.imagen ? (
-                              <img
-                                src={item.imagen}
-                                alt={item.nombre}
-                                loading="lazy"
-                              />
-                            ) : (
-                              <span>Sin imagen</span>
-                            )}
-                          </div>
+                    return (
+                    <li
+                    key={item.id}
+                    className={`carrito-item ${
+                    bloqueado ? "esta-bloqueado" : ""
+                    }`}
+                    >
+                    <div className="carrito-item-imagen">
+                    {item.imagen ? (
+                    <img
+                    src={item.imagen}
+                    alt={item.nombre}
+                    loading="lazy"
+                    />
+                    ) : (
+                    <span>Sin imagen</span>
+                    )}
+                    </div>
 
-                          <div className="carrito-item-info">
-                            <p className="carrito-item-nombre">
-                              {item.nombre}
-                            </p>
+                    <div className="carrito-item-info">
+                    <p className="carrito-item-nombre">
+                    {item.nombre}
+                    </p>
 
-                            <p className="carrito-item-precio">
-                              {formatearPrecioCOP(item.precio)} c/u
-                            </p>
+                    <p className="carrito-item-precio">
+                    {formatearPrecioCOP(item.precio)} c/u
+                    </p>
 
-                            {item.fuera_catalogo && (
-                              <p className="carrito-item-alerta">
-                                Este producto ya no está en el catálogo.
-                              </p>
-                            )}
+                    {item.fuera_catalogo && (
+                    <p className="carrito-item-alerta">
+                    Este producto ya no está en el catálogo.
+                    </p>
+                    )}
 
-                            {item.agotado && (
-                              <p className="carrito-item-alerta">
-                                Este producto se agotó en el origen.
-                              </p>
-                            )}
+                    {item.agotado && (
+                    <p className="carrito-item-alerta">
+                    Este producto se agotó en el origen.
+                    </p>
+                    )}
 
-                            <div className="carrito-item-controles">
-                              <button
-                                type="button"
-                                aria-label="Quitar una unidad"
-                                disabled={item.cantidad <= 1}
-                                onClick={() =>
-                                  cambiarCantidad(
-                                    item.id,
-                                    item.cantidad - 1
-                                  )
-                                }
-                              >
-                                −
-                              </button>
+                    <div className="carrito-item-controles">
+                    <button
+                    type="button"
+                    aria-label="Quitar una unidad"
+                    disabled={item.cantidad <= 1}
+                    onClick={() =>
+                    cambiarCantidad(
+                    item.id,
+                    item.cantidad - 1
+                    )
+                    }
+                    >
+                    −
+                    </button>
 
-                              <span className="carrito-item-cantidad">
-                                {item.cantidad}
-                              </span>
+                    <span className="carrito-item-cantidad">
+                    {item.cantidad}
+                    </span>
 
-                              <button
-                                type="button"
-                                aria-label="Agregar una unidad"
-                                disabled={bloqueado}
-                                onClick={() =>
-                                  cambiarCantidad(
-                                    item.id,
-                                    item.cantidad + 1
-                                  )
-                                }
-                              >
-                                +
-                              </button>
+                    <button
+                    type="button"
+                    aria-label="Agregar una unidad"
+                    disabled={bloqueado}
+                    onClick={() =>
+                    cambiarCantidad(
+                    item.id,
+                    item.cantidad + 1
+                    )
+                    }
+                    >
+                    +
+                    </button>
 
-                              <button
-                                type="button"
-                                className="carrito-item-quitar"
-                                onClick={() => quitarProducto(item.id)}
-                              >
-                                Quitar
-                              </button>
-                            </div>
-                          </div>
+                    <button
+                    type="button"
+                    className="carrito-item-quitar"
+                    onClick={() => quitarProducto(item.id)}
+                    >
+                    Quitar
+                    </button>
+                    </div>
+                    </div>
 
-                          <p className="carrito-item-subtotal">
-                            {formatearPrecioCOP(item.precio * item.cantidad)}
-                          </p>
-                        </li>
-                      );
+                    <p className="carrito-item-subtotal">
+                    {formatearPrecioCOP(item.precio * item.cantidad)}
+                    </p>
+                    </li>
+                    );
                     })}
                   </ul>
                 </section>
@@ -363,12 +402,12 @@ function Carrito() {
                     onClick={manejarPago}
                     disabled={disponibles.length === 0}
                   >
-                    {mostrarPago ? "Pagar en el formulario" : "Finalizar compra"}
+                    {mostrarPago ? "Continuar en el formulario" : "Finalizar compra"}
                   </button>
 
                   {avisoPago && (
                     <p className="carrito-aviso" role="status">
-                      {avisoPago}
+                    {avisoPago}
                     </p>
                   )}
                 </aside>
@@ -378,23 +417,83 @@ function Carrito() {
                 <section
                   className="carrito-pago"
                   ref={pagoRef}
-                  aria-label="Pago con tarjeta"
+                  aria-label="Datos de entrega y pago"
                 >
-                  <h2>Pago seguro</h2>
+                  <p aria-live="polite">
+                    {pasoCompra === "datos"
+                      ? "Paso 1 de 2: contacto y entrega"
+                      : "Paso 2 de 2: pago con tarjeta"}
+                  </p>
+                  <h2>{pasoCompra === "datos" ? "Datos de contacto y entrega" : "Pago seguro"}</h2>
                   <p className="carrito-pago-total">
                     Total a pagar: {formatearPrecioCOP(total)}
                   </p>
 
-                  <PagoBrick
-                    items={disponibles}
-                    total={total}
-                    onResultado={manejarResultadoPago}
-                  />
+                  {pasoCompra === "datos" ? (
+                    <form onSubmit={continuarAlPago} style={{ display: "grid", gap: "1rem" }}>
+                      {[
+                        { campo: "nombre", etiqueta: "Nombre completo", tipo: "text", autocompletar: "name" },
+                        { campo: "correo", etiqueta: "Correo electrónico", tipo: "email", autocompletar: "email" },
+                        { campo: "telefono", etiqueta: "Teléfono de contacto", tipo: "tel", autocompletar: "tel" },
+                        { campo: "departamento", etiqueta: "Departamento", tipo: "text", autocompletar: "address-level1" },
+                        { campo: "ciudad", etiqueta: "Ciudad o municipio", tipo: "text", autocompletar: "address-level2" },
+                        { campo: "direccion", etiqueta: "Dirección de entrega", tipo: "text", autocompletar: "address-line1" },
+                        { campo: "complemento", etiqueta: "Apartamento, torre o indicaciones (opcional)", tipo: "text", autocompletar: "address-line2" },
+                      ].map(({ campo, etiqueta, tipo, autocompletar }) => (
+                        <label key={campo} htmlFor={`entrega-${campo}`} style={{ display: "grid", gap: "0.4rem" }}>
+                          {etiqueta}
+                          <input
+                            id={`entrega-${campo}`}
+                            name={campo}
+                            type={tipo}
+                            autoComplete={autocompletar}
+                            value={datosEntrega[campo]}
+                            onChange={actualizarDatosEntrega}
+                            required={campo !== "complemento"}
+                            maxLength={campo === "complemento" ? 300 : 160}
+                            style={{ width: "100%", boxSizing: "border-box", padding: "0.75rem", font: "inherit" }}
+                          />
+                        </label>
+                      ))}
+                      <button
+                        type="submit"
+                        className="carrito-boton carrito-boton-primario"
+                        disabled={sincronizando || hayBloqueos || !disponibles.length}
+                      >
+                        Continuar al pago
+                      </button>
+                    </form>
+                  ) : (
+                    <>
+                      <div aria-label="Resumen de contacto y entrega">
+                        <p><strong>{datosEntrega.nombre}</strong></p>
+                        <p>{datosEntrega.correo} · {datosEntrega.telefono}</p>
+                        <p>{datosEntrega.direccion}, {datosEntrega.ciudad}, {datosEntrega.departamento}</p>
+                        {datosEntrega.complemento && <p>{datosEntrega.complemento}</p>}
+                      </div>
+                      <button
+                        type="button"
+                        className="carrito-boton"
+                        onClick={() => { setAvisoPago(""); setPasoCompra("datos"); }}
+                      >
+                        Editar datos de entrega
+                      </button>
+                      {!sincronizando && !hayBloqueos && disponibles.length > 0 ? (
+                        <PagoBrick
+                          items={disponibles}
+                          total={total}
+                          onResultado={manejarResultadoPago}
+                        />
+                      ) : (
+                        <p role="alert">Revisa los productos del carrito antes de pagar.</p>
+                      )}
+                    </>
+                  )}
 
                   <button
                     type="button"
                     className="carrito-boton"
-                    onClick={() => setMostrarPago(false)}
+                    onClick={() => { setMostrarPago(false); setPasoCompra("datos"); setAvisoPago(""); }}
                   >
                     Volver al carrito
                   </button>
