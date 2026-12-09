@@ -105,3 +105,34 @@
   opacity: 0.6;
   cursor: wait;
 }
+
+.admin-pedidos-novedad {
+  display: flex;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.admin-pedidos-novedad input {
+  width: 130px;
+  padding: 5px 8px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.admin-pedidos-novedad button {
+  padding: 5px 10px;
+  border: 1px solid #3483fa;
+  border-radius: 6px;
+  background: #3483fa;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.admin-pedidos-novedad button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

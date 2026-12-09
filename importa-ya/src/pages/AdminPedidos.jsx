@@ -45,6 +45,8 @@ function AdminPedidos() {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [guardando, setGuardando] = useState(null);
+  const [novedades, setNovedades] = useState({});
+  const [guardandoNovedad, setGuardandoNovedad] = useState(null);
 
   useEffect(() => {
     // Sin rol admin no se consulta nada: el render muestra el aviso de
@@ -141,7 +143,48 @@ function AdminPedidos() {
         actuales.map((p) => (p.id === pedido.id ? { ...p, estado: anterior } : p))
       );
       setError(`No se pudo actualizar el pedido #${pedido.id}.`);
+      return;
     }
+
+    // El cambio de estado queda en el rastreo que ve el cliente.
+    const { error: errorEvento } = await supabase
+      .from("pedido_eventos")
+      .insert({
+        pedido_id: pedido.id,
+        estado: nuevoEstado,
+        descripcion: `Estado actualizado a ${ETIQUETAS_ESTADO[nuevoEstado] ?? nuevoEstado}`,
+      });
+
+    if (errorEvento) {
+      console.error("Error registrando el evento:", errorEvento);
+      setError(`El estado se guardó, pero no se pudo registrar en el rastreo del pedido #${pedido.id}.`);
+    }
+  }
+
+  async function agregarNovedad(pedido) {
+    const texto = (novedades[pedido.id] ?? "").trim();
+    if (texto.length < 2) return;
+
+    setGuardandoNovedad(pedido.id);
+    setError("");
+
+    const { error: errorEvento } = await supabase
+      .from("pedido_eventos")
+      .insert({
+        pedido_id: pedido.id,
+        estado: pedido.estado,
+        descripcion: texto,
+      });
+
+    setGuardandoNovedad(null);
+
+    if (errorEvento) {
+      console.error("Error agregando novedad:", errorEvento);
+      setError(`No se pudo agregar la novedad al pedido #${pedido.id}.`);
+      return;
+    }
+
+    setNovedades((actuales) => ({ ...actuales, [pedido.id]: "" }));
   }
 
   if (cargandoSesion) {
@@ -257,6 +300,31 @@ function AdminPedidos() {
                               </option>
                             ))}
                           </select>
+
+                          <div className="admin-pedidos-novedad">
+                            <input
+                              type="text"
+                              value={novedades[pedido.id] ?? ""}
+                              onChange={(e) =>
+                                setNovedades((actuales) => ({
+                                  ...actuales,
+                                  [pedido.id]: e.target.value,
+                                }))
+                              }
+                              placeholder="Novedad de rastreo"
+                              aria-label={`Novedad de rastreo del pedido ${pedido.id}`}
+                            />
+                            <button
+                              type="button"
+                              disabled={
+                                guardandoNovedad === pedido.id ||
+                                (novedades[pedido.id] ?? "").trim().length < 2
+                              }
+                              onClick={() => agregarNovedad(pedido)}
+                            >
+                              Agregar
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     );

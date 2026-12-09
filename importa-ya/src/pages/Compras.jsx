@@ -39,10 +39,23 @@ function fechaPedido(pedido) {
   });
 }
 
+function formatearFechaHora(cruda) {
+  const fecha = new Date(cruda);
+  if (Number.isNaN(fecha.getTime())) return "";
+  return fecha.toLocaleString("es-CO", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 function Compras() {
   const { usuario, cargando: cargandoSesion } = useSesion();
   const [pedidos, setPedidos] = useState([]);
   const [lineasPorPedido, setLineasPorPedido] = useState({});
+  const [eventosPorPedido, setEventosPorPedido] = useState({});
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
 
@@ -61,6 +74,7 @@ function Compras() {
         const { data: listaPedidos, error: errorPedidos } = await supabase
           .from("pedidos")
           .select("*")
+          .eq("usuario_id", usuario.id)
           .order("id", { ascending: false });
 
         if (errorPedidos) throw errorPedidos;
@@ -106,8 +120,22 @@ function Compras() {
           });
         }
 
+        const { data: eventos } = await supabase
+          .from("pedido_eventos")
+          .select("pedido_id, estado, descripcion, creado")
+          .in("pedido_id", pedidosPropios.map((p) => p.id))
+          .order("creado", { ascending: true });
+
+        if (!activo) return;
+
+        const eventosPorPedido = {};
+        for (const evento of eventos ?? []) {
+          (eventosPorPedido[evento.pedido_id] ??= []).push(evento);
+        }
+
         setPedidos(pedidosPropios);
         setLineasPorPedido(agrupadas);
+        setEventosPorPedido(eventosPorPedido);
       } catch (e) {
         console.error("Error cargando pedidos:", e);
         if (activo) setError("No pudimos cargar tus compras. Intenta nuevamente.");
@@ -157,6 +185,7 @@ function Compras() {
 
   const renderPedido = (pedido) => {
     const lineas = lineasPorPedido[pedido.id] ?? [];
+    const eventos = eventosPorPedido[pedido.id] ?? [];
     const fecha = fechaPedido(pedido);
 
     return (
@@ -193,6 +222,25 @@ function Compras() {
           )}
           <strong>Total: {formatearPrecioCOP(pedido.total)}</strong>
         </footer>
+
+        {eventos.length > 0 && (
+          <section className="compras-rastreo" aria-label={`Rastreo del pedido ${pedido.id}`}>
+            <h3>Rastreo</h3>
+            <ol className="compras-rastreo-lista">
+              {eventos.map((evento, indice) => (
+                <li key={indice} className={indice === eventos.length - 1 ? "actual" : ""}>
+                  <span className="compras-rastreo-punto" aria-hidden="true" />
+                  <div>
+                    <strong>{evento.descripcion}</strong>
+                    <span className="compras-rastreo-fecha">
+                      {formatearFechaHora(evento.creado)}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        )}
       </article>
     );
   };
