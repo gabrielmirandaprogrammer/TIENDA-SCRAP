@@ -54,7 +54,8 @@
   grid-template-areas:
     "galeria resumen"
     "caracteristicas resumen"
-    "descripcion resumen";
+    "descripcion resumen"
+    "comentarios comentarios";
   align-items: start;
   column-gap: 36px;
   padding: 32px;
@@ -328,8 +329,15 @@
 
 .detalle-page .detalle-descripcion {
   grid-area: descripcion;
-  padding: 32px 8px 12px;
+}
+
+.detalle-page .comentarios {
+  grid-area: comentarios;
+  margin-top: 0;
+  padding: 32px 0 0;
   border-top: 1px solid #e8e8e8;
+  border-radius: 0;
+  background: transparent;
 }
 
 .detalle-page .detalle-descripcion h2 {
@@ -392,7 +400,8 @@
       "galeria"
       "resumen"
       "caracteristicas"
-      "descripcion";
+      "descripcion"
+      "comentarios";
     padding: 20px 16px;
   }
 

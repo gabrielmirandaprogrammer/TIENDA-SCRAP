@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 import { supabase } from "../services/supabase";
 import "./css/Home.css";
 import banner from "../assets/banner.png";
@@ -380,6 +381,7 @@ function Home() {
           )}
         </div>
       </main>
+      <Footer />
     </>
   );
 }
