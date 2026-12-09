@@ -334,3 +334,84 @@
     grid-column: 2;
   }
 }
+
+
+/* CONTACTO Y PAGO: columna principal + resumen lateral */
+.carrito-page { background: #f5f6f5; text-align: left; }
+.carrito-page .carrito-layout { column-gap: 32px; row-gap: 0; }
+.carrito-page .carrito-lista { grid-column: 1; grid-row: 1; min-width: 0; border-radius: 4px; }
+.carrito-page .carrito-resumen {
+  grid-column: 2; grid-row: 1 / span 2;
+  position: sticky; top: 24px; min-width: 0;
+  border-radius: 4px; text-align: left;
+}
+.carrito-page .carrito-pago {
+  grid-column: 1; grid-row: 2; min-width: 0;
+  margin-top: 24px; padding: 28px;
+  background: #fff; border-top: 3px solid #08783e;
+  text-align: left; scroll-margin-top: 24px;
+}
+.carrito-page .carrito-pago > p:first-child {
+  margin: 0 0 12px; color: #08783e;
+  font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+}
+.carrito-page .carrito-pago h2 {
+  margin: 0 0 12px; color: #202020; font-size: 25px;
+  line-height: 1.25; font-weight: 600; text-align: left;
+}
+.carrito-page .carrito-pago-total { margin: 0 0 28px; color: #626262; font-size: 14px; }
+.carrito-page .carrito-entrega-form {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px;
+}
+.carrito-page .carrito-campo {
+  display: grid; align-content: start; gap: 8px; min-width: 0;
+  margin: 0; color: #404040; font-size: 13px; font-weight: 600; text-align: left;
+}
+.carrito-page .carrito-campo-completo,
+.carrito-page .carrito-entrega-form > button { grid-column: 1 / -1; }
+.carrito-page .carrito-entrada {
+  display: block; width: 100%; min-width: 0; height: 48px;
+  margin: 0; padding: 12px 14px; border: 1px solid #cbd0cc; border-radius: 4px;
+  background: #fff; color: #202020; font: inherit; font-size: 16px; font-weight: 400;
+  text-align: left; transition: border-color .15s;
+}
+.carrito-page .carrito-entrada:hover { border-color: #747e77; }
+.carrito-page .carrito-entrada:focus-visible { outline: 2px solid #08783e; outline-offset: 2px; }
+.carrito-page .carrito-boton { border-radius: 4px; transition: background-color .15s; }
+.carrito-page .carrito-boton-primario { background: #08783e; }
+.carrito-page .carrito-boton-primario:hover:not(:disabled) { background: #065d30; }
+.carrito-page .carrito-boton:disabled { opacity: .5; cursor: not-allowed; }
+.carrito-page .carrito-pago > .carrito-boton,
+.carrito-page .carrito-pago > .carrito-boton:not(.carrito-boton-primario) {
+  margin-top: 16px; background: #f0f3f1; color: #303a33; border: 1px solid #d8dfda;
+}
+.carrito-page .carrito-pago > .carrito-boton:hover { background: #e4eae6; }
+.carrito-page .carrito-pago [aria-label="Resumen de contacto y entrega"] {
+  margin-bottom: 16px; padding: 16px 0; border-block: 1px solid #e1e5e2;
+  color: #505050; font-size: 14px; line-height: 1.6; overflow-wrap: anywhere;
+}
+.carrito-page .carrito-pago [aria-label="Resumen de contacto y entrega"] p { margin: 4px 0; }
+.carrito-page .pago-brick { margin-top: 24px; min-width: 0; }
+.carrito-page .pago-brick__estado { padding: 12px; background: #f0f3f1; color: #404b44; line-height: 1.5; }
+.carrito-page .pago-brick__error,
+.carrito-page .carrito-aviso { color: #a32b25; line-height: 1.5; }
+.carrito-page .carrito-cabecera-datos,
+.carrito-page .carrito-item-controles { flex-wrap: wrap; }
+.carrito-page .carrito-item-info { min-width: 0; text-align: left; }
+.carrito-page .carrito-resumen-fila { font-variant-numeric: tabular-nums; }
+@media (max-width: 900px) {
+  .carrito-page .carrito-resumen { grid-column: 1; grid-row: 3; position: static; margin-top: 24px; }
+  .carrito-page .carrito-pago { grid-column: 1; grid-row: 2; }
+}
+@media (max-width: 600px) {
+  .carrito-page { padding: 20px 12px 40px; }
+  .carrito-page .carrito-lista,
+  .carrito-page .carrito-resumen,
+  .carrito-page .carrito-pago { padding: 20px 16px; }
+  .carrito-page .carrito-entrega-form { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .carrito-page .carrito-pago h2 { font-size: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .carrito-page .carrito-entrada,
+  .carrito-page .carrito-boton { transition: none; }
+}

@@ -18,9 +18,9 @@ export async function onRequestPost({ request, env }) {
   }
 
   // Claves del contrato datosEnvio enviado por Carrito y PagoBrick.
-  const limitesEnvio = { nombre: 120, correo: 254, telefono: 25,
-    departamento: 100, ciudad: 100, direccion: 200,
-    complemento: 200, indicaciones: 500 };
+  const limitesEnvio = { nombre: 160, correo: 254, telefono: 25,
+    departamento: 160, ciudad: 160, direccion: 200,
+    complemento: 300, indicaciones: 500 };
   const envio = {};
   for (const [campo, limite] of Object.entries(limitesEnvio)) {
     const valor = body.datosEnvio?.[campo] ?? "";
@@ -166,13 +166,36 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
-  // 4. Auditoria (no critica)
-  await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${pedido.id}`, {
-    method: "PATCH",
-    headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=minimal" },
-    // Conserva el envío y los campos originales de la respuesta de MercadoPago.
-    body: JSON.stringify({ pago_id: String(pago.id), datos: { ...pago, envio } }),
-  });
+  // 4. Persistir el resultado sin depender exclusivamente del webhook.
+  // No devolver un error de cobro si MercadoPago ya procesó el pago:
+  // el cliente podría reintentarlo y generar un segundo cargo.
+  const estadosPedido = {
+    approved: "pagado", pending: "pendiente", in_process: "pendiente",
+    authorized: "pendiente", rejected: "rechazado",
+    cancelled: "cancelado", refunded: "devuelto",
+  };
+  let sincronizacionPendiente = false;
+  try {
+    const actualizacion = await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${encodeURIComponent(pedido.id)}`, {
+      method: "PATCH",
+      headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=representation" },
+      body: JSON.stringify({
+        estado: estadosPedido[pago.status] || pago.status,
+        metodo_pago: `mercadopago/${pago.payment_method_id || "desconocido"}`,
+        pago_id: String(pago.id), datos: { ...pago, envio },
+      }),
+    });
+    if (!actualizacion.ok) {
+      throw new Error(`Supabase: ${actualizacion.status}`);
+    }
+    const actualizados = await actualizacion.json();
+    if (!Array.isArray(actualizados) || actualizados.length !== 1) {
+      throw new Error("No se actualizó el pedido esperado");
+    }
+  } catch (error) {
+    sincronizacionPendiente = true;
+    console.error("Pago procesado; sincronización del pedido pendiente:", pedido.id, pago.id, error);
+  }
 
   const estados = {
     approved: "aprobado",

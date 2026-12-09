@@ -13,6 +13,30 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: "cuerpo invalido" }, { status: 400 });
   }
 
+  if (!body || typeof body !== "object" || Array.isArray(body)) {
+    return Response.json({ error: "cuerpo invalido" }, { status: 400 });
+  }
+  const limitesEnvio = { nombre: 160, correo: 254, telefono: 25,
+    departamento: 160, ciudad: 160, direccion: 200,
+    complemento: 300, indicaciones: 500 };
+  const envio = {};
+  for (const [campo, limite] of Object.entries(limitesEnvio)) {
+    const valor = body.datosEnvio?.[campo] ?? "";
+    if (typeof valor !== "string" || valor.trim().length > limite) {
+      return Response.json({ error: `Dato de envío inválido: ${campo}` }, { status: 400 });
+    }
+    envio[campo] = valor.trim();
+  }
+  const requeridos = ["nombre", "correo", "telefono", "departamento", "ciudad", "direccion"];
+  if (requeridos.some((campo) => !envio[campo]) ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(envio.correo) ||
+      !/^[+0-9 ()-]{7,25}$/.test(envio.telefono) ||
+      (envio.telefono.match(/\d/g) || []).length < 7) {
+    return Response.json({ error: "Completa y revisa los datos de contacto y envío." }, { status: 400 });
+  }
+  const direccionEntrega = [envio.direccion, envio.complemento,
+    envio.ciudad, envio.departamento].filter(Boolean).join(", ");
+
   const items = Array.isArray(body.items) ? body.items : [];
   const ids = items.map((i) => Number(i.id)).filter(Number.isFinite);
   if (ids.length === 0) {
@@ -57,7 +81,8 @@ export async function onRequestPost({ request, env }) {
     method: "POST",
     headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=representation" },
     body: JSON.stringify([
-      { total, estado: "pendiente", metodo_pago: "mercadopago" },
+      { total, estado: "pendiente", metodo_pago: "mercadopago",
+        direccion_entrega: direccionEntrega, datos: { envio, items: itemsMP, total } },
     ]),
   });
   if (!resPedido.ok) {
@@ -113,12 +138,20 @@ export async function onRequestPost({ request, env }) {
   }
   const pref = await resPref.json();
 
-  // 4. Auditoria no critica: guardar id de preferencia y snapshot (requiere las columnas pago_id y datos)
-  await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${pedido.id}`, {
-    method: "PATCH",
-    headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ pago_id: pref.id, datos: { items: itemsMP, total } }),
-  });
+  // 4. El snapshot y el envío ya se guardaron al crear el pedido.
+  // No sobrescribir datos que haya actualizado el webhook.
+  try {
+    const auditoria = await fetch(`${env.SUPABASE_URL}/rest/v1/pedidos?id=eq.${encodeURIComponent(pedido.id)}&pago_id=is.null`, {
+      method: "PATCH",
+      headers: { ...headersSb, "Content-Type": "application/json", Prefer: "return=minimal" },
+      body: JSON.stringify({ pago_id: pref.id }),
+    });
+    if (!auditoria.ok) {
+      console.error("No se pudo guardar la preferencia:", pedido.id, auditoria.status);
+    }
+  } catch (error) {
+    console.error("Preferencia creada; auditoría pendiente:", pedido.id, error);
+  }
 
   return Response.json({ init_point: pref.init_point, pedido_id: String(pedido.id) });
 }

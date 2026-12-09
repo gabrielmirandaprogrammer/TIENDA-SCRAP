@@ -411,7 +411,6 @@ function Carrito() {
                     </p>
                   )}
                 </aside>
-              </div>
 
               {mostrarPago && (
                 <section
@@ -430,7 +429,7 @@ function Carrito() {
                   </p>
 
                   {pasoCompra === "datos" ? (
-                    <form onSubmit={continuarAlPago} style={{ display: "grid", gap: "1rem" }}>
+                    <form className="carrito-entrega-form" onSubmit={continuarAlPago}>
                       {[
                         { campo: "nombre", etiqueta: "Nombre completo", tipo: "text", autocompletar: "name" },
                         { campo: "correo", etiqueta: "Correo electrónico", tipo: "email", autocompletar: "email" },
@@ -440,7 +439,7 @@ function Carrito() {
                         { campo: "direccion", etiqueta: "Dirección de entrega", tipo: "text", autocompletar: "address-line1" },
                         { campo: "complemento", etiqueta: "Apartamento, torre o indicaciones (opcional)", tipo: "text", autocompletar: "address-line2" },
                       ].map(({ campo, etiqueta, tipo, autocompletar }) => (
-                        <label key={campo} htmlFor={`entrega-${campo}`} style={{ display: "grid", gap: "0.4rem" }}>
+                        <label key={campo} htmlFor={`entrega-${campo}`} className={`carrito-campo ${["nombre", "direccion", "complemento"].includes(campo) ? "carrito-campo-completo" : ""}`}>
                           {etiqueta}
                           <input
                             id={`entrega-${campo}`}
@@ -451,7 +450,8 @@ function Carrito() {
                             onChange={actualizarDatosEntrega}
                             required={campo !== "complemento"}
                             maxLength={campo === "complemento" ? 300 : 160}
-                            style={{ width: "100%", boxSizing: "border-box", padding: "0.75rem", font: "inherit" }}
+                            className="carrito-entrada"
+                            pattern={campo === "telefono" ? "[+0-9 ()\\-]{7,25}" : undefined}
                           />
                         </label>
                       ))}
@@ -482,6 +482,7 @@ function Carrito() {
                         <PagoBrick
                           items={disponibles}
                           total={total}
+                          datosEnvio={datosEntrega}
                           onResultado={manejarResultadoPago}
                         />
                       ) : (
@@ -499,6 +500,7 @@ function Carrito() {
                   </button>
                 </section>
               )}
+              </div>
             </>
           )}
         </div>
