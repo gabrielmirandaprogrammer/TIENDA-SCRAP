@@ -1,6 +1,9 @@
 // Webhook de MercadoPago: recibe notificaciones y actualiza el estado del pedido.
 // Siempre consulta el pago directo a la API de MercadoPago; nunca confía en el POST.
 
+import { enviarCorreo } from "../../_lib/correo.js";
+import { correoPagoAprobado } from "../../_lib/plantillas.js";
+
 // Solo se guarda lo necesario para auditoría; la respuesta completa de
 // MercadoPago incluye datos personales del pagador que no hacen falta.
 function recortePago(pago) {
@@ -146,6 +149,19 @@ export async function onRequestPost({ request, env }) {
   });
   if (!resActualizacion.ok) {
     return new Response("error actualizando pedido", { status: 500 });
+  }
+
+  // Aviso por correo cuando el pago queda aprobado por esta vía.
+  if (pago.status === "approved" && datos.envio?.correo) {
+    const origen = new URL(request.url).origin;
+    const aviso = correoPagoAprobado({
+      pedidoId: pedidos[0].id,
+      lineas: [],
+      total: pago.transaction_amount,
+      nombre: datos.envio.nombre || "cliente",
+      url: `${origen}/compras`,
+    });
+    await enviarCorreo(env, { para: datos.envio.correo, ...aviso });
   }
 
   return new Response("ok", { status: 200 });

@@ -136,3 +136,44 @@
   opacity: 0.5;
   cursor: not-allowed;
 }
+
+.admin-pedidos-filtros {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  background: #fff;
+  border-radius: 6px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+.admin-pedidos-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #555;
+}
+
+.admin-pedidos-filtros select,
+.admin-pedidos-filtros input {
+  padding: 7px 10px;
+  border: 1px solid #ddd;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: normal;
+}
+
+.admin-pedidos-filtros input {
+  min-width: 200px;
+}
+
+.admin-pedidos-resumen {
+  margin-left: auto;
+  font-size: 13px;
+  color: #777;
+}

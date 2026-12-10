@@ -47,6 +47,8 @@ function AdminPedidos() {
   const [guardando, setGuardando] = useState(null);
   const [novedades, setNovedades] = useState({});
   const [guardandoNovedad, setGuardandoNovedad] = useState(null);
+  const [filtroEstado, setFiltroEstado] = useState("todos");
+  const [busqueda, setBusqueda] = useState("");
 
   useEffect(() => {
     // Sin rol admin no se consulta nada: el render muestra el aviso de
@@ -215,6 +217,20 @@ function AdminPedidos() {
     );
   }
 
+  const pedidosFiltrados = pedidos.filter((pedido) => {
+    if (filtroEstado !== "todos" && pedido.estado !== filtroEstado) return false;
+
+    const texto = busqueda.trim().toLowerCase();
+    if (!texto) return true;
+
+    const envio = pedido.datos?.envio ?? {};
+    return (
+      String(pedido.id).includes(texto) ||
+      (envio.nombre ?? "").toLowerCase().includes(texto) ||
+      (envio.correo ?? "").toLowerCase().includes(texto)
+    );
+  });
+
   return (
     <>
       <Navbar />
@@ -232,20 +248,58 @@ function AdminPedidos() {
           ) : pedidos.length === 0 ? (
             <p className="admin-pedidos-mensaje">Todavía no hay pedidos registrados.</p>
           ) : (
-            <div className="admin-pedidos-tabla-envoltura">
-              <table className="admin-pedidos-tabla">
-                <thead>
-                  <tr>
-                    <th>Pedido</th>
-                    <th>Cliente</th>
-                    <th>Productos</th>
-                    <th>Total</th>
-                    <th>Pago</th>
-                    <th>Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {pedidos.map((pedido) => {
+            <>
+              <div className="admin-pedidos-filtros">
+                <label>
+                  Estado
+                  <select
+                    value={filtroEstado}
+                    onChange={(e) => setFiltroEstado(e.target.value)}
+                  >
+                    <option value="todos">Todos ({pedidos.length})</option>
+                    {ESTADOS.map((estado) => {
+                      const total = pedidos.filter((p) => p.estado === estado).length;
+                      return (
+                        <option key={estado} value={estado}>
+                          {ETIQUETAS_ESTADO[estado]} ({total})
+                        </option>
+                      );
+                    })}
+                  </select>
+                </label>
+
+                <label>
+                  Buscar
+                  <input
+                    type="search"
+                    value={busqueda}
+                    onChange={(e) => setBusqueda(e.target.value)}
+                    placeholder="Pedido, nombre o correo"
+                  />
+                </label>
+
+                <span className="admin-pedidos-resumen">
+                  {pedidosFiltrados.length} de {pedidos.length} pedidos
+                </span>
+              </div>
+
+              {pedidosFiltrados.length === 0 ? (
+                <p className="admin-pedidos-mensaje">Ningún pedido coincide con el filtro.</p>
+              ) : (
+                <div className="admin-pedidos-tabla-envoltura">
+                  <table className="admin-pedidos-tabla">
+                    <thead>
+                      <tr>
+                        <th>Pedido</th>
+                        <th>Cliente</th>
+                        <th>Productos</th>
+                        <th>Total</th>
+                        <th>Pago</th>
+                        <th>Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pedidosFiltrados.map((pedido) => {
                     const envio = pedido.datos?.envio ?? {};
                     const lineas = lineasPorPedido[pedido.id] ?? [];
 
@@ -329,9 +383,11 @@ function AdminPedidos() {
                       </tr>
                     );
                   })}
-                </tbody>
-              </table>
-            </div>
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </>
           )}
         </div>
       </main>

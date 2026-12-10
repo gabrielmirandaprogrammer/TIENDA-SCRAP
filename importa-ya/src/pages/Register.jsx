@@ -118,6 +118,13 @@ function Registro() {
         texto: `¡Listo! Te enviamos un correo a ${form.email}. Confírmalo para activar tu cuenta.`,
       });
     } else {
+      // Bienvenida por correo; si falla, el registro sigue siendo válido.
+      fetch("/api/correo/bienvenida", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ accessToken: data.session.access_token }),
+      }).catch(() => {});
+
       setMensaje({ tipo: "exito", texto: "¡Cuenta creada! Redirigiendo..." });
       setTimeout(() => navigate(destino), 1200);
     }

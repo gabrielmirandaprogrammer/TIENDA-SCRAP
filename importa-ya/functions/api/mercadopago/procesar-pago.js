@@ -1,6 +1,13 @@
 // Procesa un pago con tarjeta usando el token que entrega el Payment Brick.
 // Requiere MP_ACCESS_TOKEN, SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY (solo servidor).
 
+import { enviarCorreo } from "../../_lib/correo.js";
+import {
+  correoPedidoCreado,
+  correoPagoAprobado,
+  correoPagoRechazado,
+} from "../../_lib/plantillas.js";
+
 // Solo se guarda lo necesario para auditoría; la respuesta completa de
 // MercadoPago incluye datos personales del pagador que no hacen falta.
 function recortePago(pago) {
@@ -172,6 +179,17 @@ export async function onRequestPost({ request, env }) {
     return Response.json({ error: "no se pudo registrar el detalle del pedido" }, { status: 500 });
   }
 
+  // 3. Correo de pedido recibido. Un fallo de correo no afecta el pago.
+  const urlCompras = `${origen}/compras`;
+  const correo = correoPedidoCreado({
+    pedidoId: pedido.id,
+    lineas,
+    total,
+    nombre: envio.nombre,
+    url: urlCompras,
+  });
+  await enviarCorreo(env, { para: envio.correo, ...correo });
+
   // 3. Crear el pago con el token de la tarjeta
   const cuerpoPago = {
     transaction_amount: total,
@@ -221,6 +239,14 @@ export async function onRequestPost({ request, env }) {
       console.error("No se pudo marcar el pedido en error:", pedido.id, error);
     }
 
+    const rechazo = correoPagoRechazado({
+      pedidoId: pedido.id,
+      nombre: envio.nombre,
+      url: `${origen}/carrito`,
+      detalle: pago?.message || pago?.cause?.[0]?.description || null,
+    });
+    await enviarCorreo(env, { para: envio.correo, ...rechazo });
+
     return Response.json(
       {
         error: "no se pudo procesar el pago",
@@ -268,6 +294,26 @@ export async function onRequestPost({ request, env }) {
     cancelled: "cancelado",
     refunded: "devuelto",
   };
+
+  // 5. Correo según el resultado del cobro.
+  if (pago.status === "approved") {
+    const aprobado = correoPagoAprobado({
+      pedidoId: pedido.id,
+      lineas,
+      total,
+      nombre: envio.nombre,
+      url: urlCompras,
+    });
+    await enviarCorreo(env, { para: envio.correo, ...aprobado });
+  } else if (pago.status === "rejected") {
+    const rechazo = correoPagoRechazado({
+      pedidoId: pedido.id,
+      nombre: envio.nombre,
+      url: `${origen}/carrito`,
+      detalle: pago.status_detail || null,
+    });
+    await enviarCorreo(env, { para: envio.correo, ...rechazo });
+  }
 
   return Response.json({
     pedido_id: String(pedido.id),
