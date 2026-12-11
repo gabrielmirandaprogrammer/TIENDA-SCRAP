@@ -52,5 +52,9 @@ export async function onRequestPost({ request, env }) {
   const plantilla = correoBienvenida({ nombre, url: `${origen}/` });
   const resultado = await enviarCorreo(env, { para: usuario.email, ...plantilla });
 
-  return Response.json({ enviado: resultado.ok, omitido: Boolean(resultado.omitido) });
+  return Response.json({
+    enviado: resultado.ok,
+    omitido: Boolean(resultado.omitido),
+    detalle: resultado.detalle ?? null,
+  });
 }

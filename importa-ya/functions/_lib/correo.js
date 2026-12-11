@@ -37,13 +37,14 @@ export async function enviarCorreo(env, { para, asunto, html, texto, responderA 
     });
 
     if (!res.ok) {
-      console.error("Resend rechazo el correo:", res.status, await res.text());
-      return { ok: false };
+      const detalle = await res.text();
+      console.error("Resend rechazo el correo:", res.status, detalle);
+      return { ok: false, status: res.status, detalle: detalle.slice(0, 300) };
     }
 
     return { ok: true };
   } catch (error) {
     console.error("No se pudo enviar el correo:", error);
-    return { ok: false };
+    return { ok: false, detalle: String(error).slice(0, 300) };
   }
 }
